@@ -92,8 +92,8 @@ export async function POST(req: NextRequest) {
         hint: error.hint,
       });
       return NextResponse.json(
-        { error: "Could not save order to database." },
-        { status: 500 }
+        { order: record, persisted: "memory_fallback" },
+        { status: 201 }
       );
     }
     return NextResponse.json({ order: inserted, persisted: "supabase" }, { status: 201 });
