@@ -14,10 +14,17 @@ export interface OrderReceiptData {
 }
 
 function escapePdfText(input: string): string {
-  return input.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const bs = String.fromCharCode(92);
+  return input
+    .split(bs)
+    .join(bs + bs)
+    .split("(")
+    .join(bs + "(")
+    .split(")")
+    .join(bs + ")");
 }
 
-export function buildOrderReceiptPdfBytes(order: OrderReceiptData): Uint8Array {
+export function buildOrderReceiptPdfBytes(order: OrderReceiptData): ArrayBuffer {
   const lines = [
     "BARCODE GLOBAL - OFFICIAL ORDER REQUEST RECEIPT",
     "Offline / Cash Settlement Confirmation (No Online Payment Processed)",
@@ -42,40 +49,42 @@ export function buildOrderReceiptPdfBytes(order: OrderReceiptData): Uint8Array {
     "Notice: Independent UPC ordering desk. Not affiliated with GS1.",
   ];
 
+  const nl = String.fromCharCode(10);
   const textOps = [
     "BT",
     "/F1 11 Tf",
     "50 740 Td",
     "16 TL",
     ...lines.map((line, idx) =>
-      idx === 0
-        ? `(${escapePdfText(line)}) Tj`
-        : `T* (${escapePdfText(line)}) Tj`
+      idx === 0 ? `(${escapePdfText(line)}) Tj` : `T* (${escapePdfText(line)}) Tj`
     ),
     "ET",
-  ].join("\n");
+  ].join(nl);
 
   const objects = [
     "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
     "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
     "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-    `4 0 obj << /Length ${textOps.length} >> stream\n${textOps}\nendstream endobj`,
+    `4 0 obj << /Length ${textOps.length} >> stream${nl}${textOps}${nl}endstream endobj`,
     "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
   ];
 
-  let pdf = "%PDF-1.4\n";
+  let pdf = `%PDF-1.4${nl}`;
   const offsets: number[] = [0];
   for (const obj of objects) {
     offsets.push(pdf.length);
-    pdf += obj + "\n";
+    pdf += obj + nl;
   }
   const xrefStart = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += "0000000000 65535 f \n";
+  pdf += `xref${nl}0 ${objects.length + 1}${nl}`;
+  pdf += `0000000000 65535 f ${nl}`;
   for (let i = 1; i <= objects.length; i++) {
-    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    pdf += String(offsets[i]).padStart(10, "0") + ` 00000 n ${nl}`;
   }
-  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>${nl}startxref${nl}${xrefStart}${nl}%%EOF`;
 
-  return new TextEncoder().encode(pdf);
+  const encoded = new TextEncoder().encode(pdf);
+  const buffer = new ArrayBuffer(encoded.byteLength);
+  new Uint8Array(buffer).set(encoded);
+  return buffer;
 }
