@@ -85,6 +85,9 @@ export function buildOrderReceiptPdfBytes(order: OrderReceiptData): ArrayBuffer 
 
   const encoded = new TextEncoder().encode(pdf);
   const buffer = new ArrayBuffer(encoded.byteLength);
-  new Uint8Array(buffer).set(encoded);
+  const output = new Uint8Array(buffer);
+  for (let i = 0; i < encoded.length; i++) {
+    output[i] = encoded[i];
+  }
   return buffer;
 }

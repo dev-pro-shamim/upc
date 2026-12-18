@@ -36,9 +36,7 @@ export function CheckoutModal({
 
   const handleDownloadPdf = (order: OrderReceiptData) => {
     const bytes = buildOrderReceiptPdfBytes(order);
-    const buffer = new ArrayBuffer(bytes.byteLength);
-    new Uint8Array(buffer).set(bytes);
-    const blob = new Blob([buffer], { type: "application/pdf" });
+    const blob = new Blob([bytes], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
