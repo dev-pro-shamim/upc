@@ -85,6 +85,12 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) {
+      console.error("Supabase order insert failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       return NextResponse.json(
         { error: "Could not save order to database." },
         { status: 500 }
